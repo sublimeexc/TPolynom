@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="Polynom/Polynom.vcxproj" />
+  <Project Path="Polynom/Polynom.vcxproj" Id="d9bd1425-b3f5-4fb4-b505-1c337c197a6a" />
 </Solution>
