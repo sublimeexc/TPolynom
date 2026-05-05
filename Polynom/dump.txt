@@ -1,0 +1,512 @@
+#include <vector>
+#include <stack>
+#include <queue>
+#include "TTreeTable.h"
+
+template<class KEY, class VAL>
+inline TTreeTable<KEY, VAL>::TTreeTable() : root(nullptr)
+{
+}
+
+template<class KEY, class VAL>
+TTreeTable<KEY, VAL>::TTreeTable(const TTreeTable<KEY, VAL>& p) : root(nullptr)
+{
+    if (p.root == nullptr) return;
+    
+    // BFS копирование
+    std::queue<TreeNode<KEY, VAL>*> sourceQueue;
+    std::queue<TreeNode<KEY, VAL>*> targetQueue;
+    
+    root = new TreeNode<KEY, VAL>();
+    root->key = p.root->key;
+    root->data = p.root->data;
+    root->left = nullptr;
+    root->right = nullptr;
+    
+    sourceQueue.push(p.root);
+    targetQueue.push(root);
+    
+    while (!sourceQueue.empty())
+    {
+        TreeNode<KEY, VAL>* srcNode = sourceQueue.front();
+        TreeNode<KEY, VAL>* tgtNode = targetQueue.front();
+        sourceQueue.pop();
+        targetQueue.pop();
+        
+        if (srcNode->left != nullptr)
+        {
+            tgtNode->left = new TreeNode<KEY, VAL>();
+            tgtNode->left->key = srcNode->left->key;
+            tgtNode->left->data = srcNode->left->data;
+            tgtNode->left->left = nullptr;
+            tgtNode->left->right = nullptr;
+            sourceQueue.push(srcNode->left);
+            targetQueue.push(tgtNode->left);
+        }
+        
+        if (srcNode->right != nullptr)
+        {
+            tgtNode->right = new TreeNode<KEY, VAL>();
+            tgtNode->right->key = srcNode->right->key;
+            tgtNode->right->data = srcNode->right->data;
+            tgtNode->right->left = nullptr;
+            tgtNode->right->right = nullptr;
+            sourceQueue.push(srcNode->right);
+            targetQueue.push(tgtNode->right);
+        }
+    }
+}
+
+template<class KEY, class VAL>
+TTreeTable<KEY, VAL>::TTreeTable(TTreeTable<KEY, VAL>&& p) : root(p.root)
+{
+    p.root = nullptr;
+}
+
+template<class KEY, class VAL>
+void TTreeTable<KEY, VAL>::deleteTree(TreeNode<KEY, VAL>* node)
+{
+    if (node == nullptr) return;
+    // DFS удаление (пост-ордер обход)
+    deleteTree(node->left);
+    deleteTree(node->right);
+    delete node;
+}
+
+template<class KEY, class VAL>
+TTreeTable<KEY, VAL>::~TTreeTable()
+{
+    deleteTree(root);
+}
+
+template<class KEY, class VAL>
+VAL& TTreeTable<KEY, VAL>::operator[](const KEY index)
+{
+    if (root == nullptr)
+    {
+        root = new TreeNode<KEY, VAL>();
+        root->key = index;
+        root->left = nullptr;
+        root->right = nullptr;
+        return root->data;
+    }
+    
+    TreeNode<KEY, VAL>* i = root;
+    
+    while (true)
+    {
+        if (i->key == index) {
+            return i->data;
+        }
+        else if (index < i->key)
+        {
+            if (i->left != nullptr)
+            {
+                i = i->left;
+            }
+            else
+            {
+                i->left = new TreeNode<KEY, VAL>();
+                i->left->key = index;
+                i->left->left = nullptr;
+                i->left->right = nullptr;
+                return i->left->data;
+            }
+        }
+        else
+        {
+            if (i->right != nullptr)
+            {
+                i = i->right;
+            }
+            else
+            {
+                i->right = new TreeNode<KEY, VAL>();
+                i->right->key = index;
+                i->right->left = nullptr;
+                i->right->right = nullptr;
+                return i->right->data;
+            }
+        }
+    }
+}
+
+template<class KEY, class VAL>
+void TTreeTable<KEY, VAL>::Add(const KEY _key, const VAL _val)
+{
+    if (root == nullptr)
+    {
+        root = new TreeNode<KEY, VAL>();
+        root->key = _key;
+        root->data = _val;
+        root->left = nullptr;
+        root->right = nullptr;
+    }
+    else
+    {
+        TreeNode<KEY, VAL>* i = root;
+        
+        while (true)
+        {
+            if (i->key == _key) {
+                throw -1; // Ключ уже существует
+            }
+            else if (_key < i->key)
+            {
+                if (i->left != nullptr)
+                {
+                    i = i->left;
+                }
+                else
+                {
+                    i->left = new TreeNode<KEY, VAL>();
+                    i->left->key = _key;
+                    i->left->data = _val;
+                    i->left->left = nullptr;
+                    i->left->right = nullptr;
+                    return;
+                }
+            }
+            else
+            {
+                if (i->right != nullptr)
+                {
+                    i = i->right;
+                }
+                else
+                {
+                    i->right = new TreeNode<KEY, VAL>();
+                    i->right->key = _key;
+                    i->right->data = _val;
+                    i->right->left = nullptr;
+                    i->right->right = nullptr;
+                    return;
+                }
+            }
+        }
+    }
+}
+
+template<class KEY, class VAL>
+void TTreeTable<KEY, VAL>::Del(const KEY index)
+{
+    if (root == nullptr)
+    {
+        throw -1;
+    }
+    
+    TreeNode<KEY, VAL>* i = root;
+    TreeNode<KEY, VAL>* parent = nullptr;
+    
+    while (true)
+    {
+        if (i->key == index) {
+            // Удаление узла
+            if (parent == nullptr)
+            {
+                // Удаление корня
+                if (i->right == nullptr)
+                {
+                    root = i->left;
+                }
+                else
+                {
+                    root = i->right;
+                    TreeNode<KEY, VAL>* j = i->right;
+                    while (j->left != nullptr)
+                    {
+                        j = j->left;
+                    }
+                    j->left = i->left;
+                }
+            }
+            else if (i == parent->left)
+            {
+                if (i->right == nullptr)
+                {
+                    parent->left = i->left;
+                }
+                else
+                {
+                    parent->left = i->right;
+                    TreeNode<KEY, VAL>* j = i->right;
+                    while (j->left != nullptr)
+                    {
+                        j = j->left;
+                    }
+                    j->left = i->left;
+                }
+            }
+            else
+            {
+                if (i->right == nullptr)
+                {
+                    parent->right = i->left;
+                }
+                else
+                {
+                    parent->right = i->right;
+                    TreeNode<KEY, VAL>* j = i->right;
+                    while (j->left != nullptr)
+                    {
+                        j = j->left;
+                    }
+                    j->left = i->left;
+                }
+            }
+            delete i;
+            return;
+        }
+        else if (index < i->key)
+        {
+            if (i->left != nullptr)
+            {
+                parent = i;
+                i = i->left;
+            }
+            else
+            {
+                throw -1;
+            }
+        }
+        else
+        {
+            if (i->right != nullptr)
+            {
+                parent = i;
+                i = i->right;
+            }
+            else
+            {
+                throw -1;
+            }
+        }
+    }
+}
+
+template<class KEY, class VAL>
+VAL TTreeTable<KEY, VAL>::Find(const KEY index)
+{
+    TreeNode<KEY, VAL>* i = root;
+    
+    while (i != nullptr)
+    {
+        if (i->key == index)
+        {
+            return i->data;
+        }
+        else if (index < i->key)
+        {
+            i = i->left;
+        }
+        else
+        {
+            i = i->right;
+        }
+    }
+    
+    throw -1; // Ключ не найден
+}
+
+template<class KEY, class VAL>
+void TTreeTable<KEY, VAL>::collectInOrder(TreeNode<KEY, VAL>* node, std::vector<TreeNode<KEY, VAL>*>& nodes)
+{
+    if (node == nullptr) return;
+    collectInOrder(node->left, nodes);
+    nodes.push_back(node);
+    collectInOrder(node->right, nodes);
+}
+
+template<class KEY, class VAL>
+TTreeTableIterator<KEY, VAL>* TTreeTable<KEY, VAL>::begin()
+{
+    return new TTreeTableIterator<KEY, VAL>(this, 0);
+}
+
+template<class KEY, class VAL>
+TTreeTableIterator<KEY, VAL>* TTreeTable<KEY, VAL>::end()
+{
+    std::vector<TreeNode<KEY, VAL>*> nodes;
+    collectInOrder(root, nodes);
+    return new TTreeTableIterator<KEY, VAL>(this, nodes.size());
+}
+
+template<class KEY, class VAL>
+ITable<KEY, VAL>& TTreeTable<KEY, VAL>::operator=(const ITable<KEY, VAL>& p)
+{
+    if (this == &p) return *this;
+    
+    const TTreeTable<KEY, VAL>* treeTable = dynamic_cast<const TTreeTable<KEY, VAL>*>(&p);
+    if (treeTable == nullptr) return *this;
+    
+    // Очищаем текущее дерево
+    deleteTree(root);
+    root = nullptr;
+    
+    // Копируем через BFS
+    if (treeTable->root == nullptr) return *this;
+    
+    std::queue<TreeNode<KEY, VAL>*> sourceQueue;
+    std::queue<TreeNode<KEY, VAL>*> targetQueue;
+    
+    root = new TreeNode<KEY, VAL>();
+    root->key = treeTable->root->key;
+    root->data = treeTable->root->data;
+    root->left = nullptr;
+    root->right = nullptr;
+    
+    sourceQueue.push(treeTable->root);
+    targetQueue.push(root);
+    
+    while (!sourceQueue.empty())
+    {
+        TreeNode<KEY, VAL>* srcNode = sourceQueue.front();
+        TreeNode<KEY, VAL>* tgtNode = targetQueue.front();
+        sourceQueue.pop();
+        targetQueue.pop();
+        
+        if (srcNode->left != nullptr)
+        {
+            tgtNode->left = new TreeNode<KEY, VAL>();
+            tgtNode->left->key = srcNode->left->key;
+            tgtNode->left->data = srcNode->left->data;
+            tgtNode->left->left = nullptr;
+            tgtNode->left->right = nullptr;
+            sourceQueue.push(srcNode->left);
+            targetQueue.push(tgtNode->left);
+        }
+        
+        if (srcNode->right != nullptr)
+        {
+            tgtNode->right = new TreeNode<KEY, VAL>();
+            tgtNode->right->key = srcNode->right->key;
+            tgtNode->right->data = srcNode->right->data;
+            tgtNode->right->left = nullptr;
+            tgtNode->right->right = nullptr;
+            sourceQueue.push(srcNode->right);
+            targetQueue.push(tgtNode->right);
+        }
+    }
+    
+    return *this;
+}
+
+template<class KEY, class VAL>
+ITable<KEY, VAL>& TTreeTable<KEY, VAL>::operator=(ITable<KEY, VAL>&& p)
+{
+    if (this == &p) return *this;
+    
+    TTreeTable<KEY, VAL>* treeTable = dynamic_cast<TTreeTable<KEY, VAL>*>(&p);
+    if (treeTable == nullptr) return *this;
+    
+    // Очищаем текущее дерево
+    deleteTree(root);
+    
+    // Перемещаем
+    root = treeTable->root;
+    treeTable->root = nullptr;
+    
+    return *this;
+}
+
+// Реализация TTreeTableIterator
+
+template<class KEY, class VAL>
+void TTreeTableIterator<KEY, VAL>::buildInOrderVector()
+{
+    if (table == nullptr) return;
+    TTreeTable<KEY, VAL>* treeTable = dynamic_cast<TTreeTable<KEY, VAL>*>(table);
+    if (treeTable == nullptr) return;
+    
+    nodes.clear();
+    treeTable->collectInOrder(treeTable->root, nodes);
+}
+
+template<class KEY, class VAL>
+TTreeTableIterator<KEY, VAL>::TTreeTableIterator(ITable<KEY, VAL>* _table, int _index) 
+    : table(_table), currentIndex(_index)
+{
+    buildInOrderVector();
+}
+
+template<class KEY, class VAL>
+ITableIterator<KEY, VAL>& TTreeTableIterator<KEY, VAL>::operator++()
+{
+    if (currentIndex < (int)nodes.size() - 1)
+    {
+        currentIndex++;
+    }
+    return *this;
+}
+
+template<class KEY, class VAL>
+ITableIterator<KEY, VAL>& TTreeTableIterator<KEY, VAL>::operator--()
+{
+    if (currentIndex > 0)
+    {
+        currentIndex--;
+    }
+    return *this;
+}
+
+template<class KEY, class VAL>
+VAL& TTreeTableIterator<KEY, VAL>::operator*()
+{
+    if (currentIndex >= 0 && currentIndex < (int)nodes.size())
+    {
+        return nodes[currentIndex]->data;
+    }
+    throw -1;
+}
+
+template<class KEY, class VAL>
+VAL& TTreeTableIterator<KEY, VAL>::operator->()
+{
+    if (currentIndex >= 0 && currentIndex < (int)nodes.size())
+    {
+        return nodes[currentIndex]->data;
+    }
+    throw -1;
+}
+
+template<class KEY, class VAL>
+bool TTreeTableIterator<KEY, VAL>::operator==(const ITableIterator<KEY, VAL>& p)
+{
+    const TTreeTableIterator<KEY, VAL>* other = dynamic_cast<const TTreeTableIterator<KEY, VAL>*>(&p);
+    if (other == nullptr) return false;
+    return (table == other->table && currentIndex == other->currentIndex);
+}
+
+template<class KEY, class VAL>
+bool TTreeTableIterator<KEY, VAL>::operator!=(const ITableIterator<KEY, VAL>& p)
+{
+    return !(*this == p);
+}
+
+template<class KEY, class VAL>
+ITableIterator<KEY, VAL>& TTreeTableIterator<KEY, VAL>::operator=(const ITableIterator<KEY, VAL>& p)
+{
+    const TTreeTableIterator<KEY, VAL>* other = dynamic_cast<const TTreeTableIterator<KEY, VAL>*>(&p);
+    if (other != nullptr)
+    {
+        table = other->table;
+        currentIndex = other->currentIndex;
+        nodes = other->nodes;
+    }
+    return *this;
+}
+
+template<class KEY, class VAL>
+ITableIterator<KEY, VAL>& TTreeTableIterator<KEY, VAL>::operator=(ITableIterator<KEY, VAL>&& p)
+{
+    TTreeTableIterator<KEY, VAL>* other = dynamic_cast<TTreeTableIterator<KEY, VAL>*>(&p);
+    if (other != nullptr)
+    {
+        table = other->table;
+        currentIndex = other->currentIndex;
+        nodes = std::move(other->nodes);
+        other->table = nullptr;
+        other->currentIndex = 0;
+    }
+    return *this;
+}

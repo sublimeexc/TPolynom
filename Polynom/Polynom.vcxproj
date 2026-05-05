@@ -127,13 +127,22 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="HashTable.h" />
+    <ClInclude Include="ListHashTable.h" />
     <ClInclude Include="TMonom.h" />
+    <ClInclude Include="TNode.h" />
     <ClInclude Include="TPolynom.h" />
+    <ClInclude Include="TText.h" />
+    <ClInclude Include="TTreeTable.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="TMonom.cpp" />
     <ClCompile Include="TPolynom.cpp" />
+    <ClCompile Include="TTreeTable.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="dump.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

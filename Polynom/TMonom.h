@@ -1,4 +1,5 @@
 #pragma once
+#include <iostream>
 #include <vector>
 class TPolynom;
 
@@ -15,11 +16,12 @@ public:
     TMonom(int dim_);
     TMonom(std::initializer_list<double> _t, double _a = 1.0);
     TMonom(const TMonom& m);
-    ~TMonom() = default;
 
     TMonom operator+(const TMonom& m);
     TMonom operator-(const TMonom& m);
     TMonom operator*(const TMonom& m);
+    TMonom Derivative(int respect);
+    TMonom Integral(int respect);
     TMonom& operator=(const TMonom& m);
     bool operator>(const TMonom& m) const;
     bool operator<(const TMonom& m) const;
@@ -38,5 +40,7 @@ public:
     void SetLeft(TMonom* m);
     void SetRight(TMonom* m);
 
+    friend std::istream& operator>>(std::istream& istr, TMonom& p);
+    friend std::ostream& operator<<(std::ostream& ostr, const TMonom& m);
     friend TPolynom;
 };

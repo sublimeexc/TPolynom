@@ -1,430 +1,499 @@
 #include "TPolynom.h"
-#include <stdexcept>
-#include <algorithm>
 
 TPolynom::TPolynom()
 {
-    dim = 0;
-    size = 0;
-    root = nullptr;
+  dim = 0;
+  size = 0;
+  root = nullptr;
 }
 
 TPolynom::TPolynom(int dim_) : TPolynom()
 {
-    if (dim_ <= 0) throw std::invalid_argument("Dimension must be positive");
-    dim = dim_;
+  if (dim_ <= 0) throw -1;
+  dim = dim_;
 }
 
 TPolynom::TPolynom(const TPolynom& p) : TPolynom(p.dim)
 {
-    if (p.root)
+  if (p.root)
+  {
+    root = new TMonom(*p.root);
+    size = 1;
+
+    TMonom* current = root;
+    TMonom* pCurrent = p.root->GetRight();
+
+    while (pCurrent)
     {
-        root = new TMonom(*p.root);
-        size = 1;
-
-        TMonom* current = root;
-        TMonom* pCurrent = p.root->GetRight();
-
-        while (pCurrent)
-        {
-            current->SetRight(new TMonom(*pCurrent));
-            current->GetRight()->SetLeft(current);
-            current = current->GetRight();
-            pCurrent = pCurrent->GetRight();
-            size++;
-        }
+      current->SetRight(new TMonom(*pCurrent));
+      current->GetRight()->SetLeft(current);
+      current = current->GetRight();
+      pCurrent = pCurrent->GetRight();
+      size++;
     }
+  }
 }
 
 TPolynom::TPolynom(TPolynom&& p) noexcept
 {
-    dim = p.dim;
-    size = p.size;
-    root = p.root;
+  dim = p.dim;
+  size = p.size;
+  root = p.root;
 
-    p.dim = 0;
-    p.size = 0;
-    p.root = nullptr;
+  p.dim = 0;
+  p.size = 0;
+  p.root = nullptr;
 }
 
 TPolynom::~TPolynom()
 {
-    Clear();
-}
-
-void TPolynom::Clear()
-{
-    TMonom* current = root;
-    while (current)
-    {
-        TMonom* next = current->GetRight();
-        delete current;
-        current = next;
-    }
-    root = nullptr;
-    size = 0;
-    dim = 0;
+  TMonom* current = root;
+  while (current)
+  {
+    TMonom* next = current->GetRight();
+    delete current;
+    current = next;
+  }
+  root = nullptr;
+  size = 0;
+  dim = 0;
 }
 
 TPolynom TPolynom::operator+(const TPolynom& p) const
 {
-    if (dim != p.dim) throw std::invalid_argument("Dimensions don't match");
+  if (dim != p.dim) throw -1;
 
-    TPolynom result(dim);
-    auto it1 = begin();
-    auto it2 = p.begin();
+  TPolynom result(dim);
+  TPolynomIterator it1 = begin();
+  TPolynomIterator it2 = p.begin();
 
-    while (it1 != end() && it2 != p.end())
+  while (it1 != end() && it2 != p.end())
+  {
+    if (*it1 > *it2)
     {
-        if (*it1 > *it2)
-        {
-            result += *it1;
-            ++it1;
-        }
-        else if (*it1 < *it2)
-        {
-            result += *it2;
-            ++it2;
-        }
-        else
-        {
-            TMonom sum = *it1 + *it2;
-            if (sum.GetA() != 0)
-            {
-                result += sum;
-            }
-            ++it1;
-            ++it2;
-        }
+      result += *it1;
+      it1++;
     }
-
-    while (it1 != end())
+    else if (*it1 < *it2)
     {
-        result += *it1;
-        ++it1;
+      result += *it2;
+      it2++;
     }
-
-    while (it2 != p.end())
+    else
     {
-        result += *it2;
-        ++it2;
+      TMonom sum = *it1 + *it2;
+      if (sum.GetA() != 0)
+      {
+        result += sum;
+      }
+      it1++;
+      it2++;
     }
+  }
 
-    return result;
+  while (it1 != end())
+  {
+    result += *it1;
+    it1++;
+  }
+
+  while (it2 != p.end())
+  {
+    result += *it2;
+    it2++;
+  }
+
+  return result;
 }
 
 TPolynom TPolynom::operator-(const TPolynom& p) const
 {
-    if (dim != p.dim) throw std::invalid_argument("Dimensions don't match");
+  if (dim != p.dim) throw -1;
 
-    TPolynom result(dim);
-    auto it1 = begin();
-    auto it2 = p.begin();
+  TPolynom result(dim);
+  TPolynomIterator it1 = begin();
+  TPolynomIterator it2 = p.begin();
 
-    while (it1 != end() && it2 != p.end())
+  while (it1 != end() && it2 != p.end())
+  {
+    if (*it1 > *it2)
     {
-        if (*it1 > *it2)
-        {
-            result += *it1;
-            ++it1;
-        }
-        else if (*it1 < *it2)
-        {
-            TMonom neg = *it2;
-            neg.SetA(-neg.GetA());
-            result += neg;
-            ++it2;
-        }
-        else
-        {
-            TMonom diff = *it1 - *it2;
-            if (diff.GetA() != 0)
-            {
-                result += diff;
-            }
-            ++it1;
-            ++it2;
-        }
+      result += *it1;
+      it1++;
     }
-
-    while (it1 != end())
+    else if (*it1 < *it2)
     {
-        result += *it1;
-        ++it1;
+      TMonom neg = *it2;
+      neg.SetA(-neg.GetA());
+      result += neg;
+      it2++;
     }
-
-    while (it2 != p.end())
+    else
     {
-        TMonom neg = *it2;
-        neg.SetA(-neg.GetA());
-        result += neg;
-        ++it2;
+      TMonom diff = *it1 - *it2;
+      if (diff.GetA() != 0)
+      {
+        result += diff;
+      }
+      it1++;
+      it2++;
     }
+  }
 
-    return result;
+  while (it1 != end())
+  {
+    result += *it1;
+    it1++;
+  }
+
+  while (it2 != p.end())
+  {
+    TMonom neg = *it2;
+    neg.SetA(-neg.GetA());
+    result += neg;
+    it2++;
+  }
+
+  return result;
 }
 
 TPolynom TPolynom::operator*(const TPolynom& p) const
 {
-    if (dim != p.dim) throw std::invalid_argument("Dimensions don't match");
+  if (dim != p.dim) throw -1;
 
-    TPolynom result(dim);
+  TPolynom result(dim);
 
-    for (auto it1 = begin(); it1 != end(); ++it1)
+  for (TPolynomIterator it1 = begin(); it1 != end(); it1++)
+  {
+    for (TPolynomIterator it2 = p.begin(); it2 != p.end(); it2++)
     {
-        for (auto it2 = p.begin(); it2 != p.end(); ++it2)
-        {
-            result += (*it1 * *it2);
-        }
+      result += (*it1 * *it2);
     }
+  }
 
-    return result;
+  return result;
 }
 
 TPolynom& TPolynom::operator=(const TPolynom& p)
 {
-    if (this == &p) return *this;
+  if (this == &p) return *this;
 
-    Clear();
-    dim = p.dim;
+  TMonom* current = root;
+  while (current)
+  {
+    TMonom* next = current->GetRight();
+    delete current;
+    current = next;
+  }
+  root = nullptr;
+  size = 0;
+  dim = 0;
+  dim = p.dim;
 
-    if (p.root)
+  if (p.root)
+  {
+    root = new TMonom(*p.root);
+    size = 1;
+
+    TMonom* current = root;
+    TMonom* pCurrent = p.root->GetRight();
+
+    while (pCurrent)
     {
-        root = new TMonom(*p.root);
-        size = 1;
-
-        TMonom* current = root;
-        TMonom* pCurrent = p.root->GetRight();
-
-        while (pCurrent)
-        {
-            current->SetRight(new TMonom(*pCurrent));
-            current->GetRight()->SetLeft(current);
-            current = current->GetRight();
-            pCurrent = pCurrent->GetRight();
-            size++;
-        }
+      current->SetRight(new TMonom(*pCurrent));
+      current->GetRight()->SetLeft(current);
+      current = current->GetRight();
+      pCurrent = pCurrent->GetRight();
+      size++;
     }
+  }
 
-    return *this;
+  return *this;
 }
 
 TPolynom& TPolynom::operator=(TPolynom&& p) noexcept
 {
-    if (this == &p) return *this;
+  if (this == &p) return *this;
 
-    Clear();
+  TMonom* current = root;
+  while (current)
+  {
+    TMonom* next = current->GetRight();
+    delete current;
+    current = next;
+  }
+  root = nullptr;
+  size = 0;
+  dim = 0;
 
-    dim = p.dim;
-    size = p.size;
-    root = p.root;
+  dim = p.dim;
+  size = p.size;
+  root = p.root;
 
-    p.dim = 0;
-    p.size = 0;
-    p.root = nullptr;
+  p.dim = 0;
+  p.size = 0;
+  p.root = nullptr;
 
-    return *this;
+  return *this;
 }
 
 void TPolynom::InsertMonom(const TMonom& m)
 {
-    if (dim == 0)
+  if (dim == 0)
+  {
+    dim = m.GetDim();
+  }
+
+  if (m.GetDim() != dim) throw -1;
+
+  if (!root)
+  {
+    root = new TMonom(m);
+    size = 1;
+    return;
+  }
+
+  TMonom* current = root;
+  TMonom* prev = nullptr;
+
+  while (current)
+  {
+    if (*current == m)
     {
-        dim = m.GetDim();
+      double newA = current->GetA() + m.GetA();
+      if (newA == 0)
+      {
+        if (prev)
+          prev->SetRight(current->GetRight());
+        else
+          root = current->GetRight();
+
+        if (current->GetRight())
+          current->GetRight()->SetLeft(prev);
+
+        delete current;
+        size--;
+      }
+      else
+      {
+        current->SetA(newA);
+      }
+      return;
+    }
+    else if (*current < m)
+    {
+      TMonom* newNode = new TMonom(m);
+      newNode->SetLeft(prev);
+      newNode->SetRight(current);
+
+      if (prev)
+        prev->SetRight(newNode);
+      else
+        root = newNode;
+
+      current->SetLeft(newNode);
+      size++;
+      return;
     }
 
-    if (m.GetDim() != dim) throw std::invalid_argument("Dimension mismatch");
+    prev = current;
+    current = current->GetRight();
+  }
 
-    if (!root)
-    {
-        root = new TMonom(m);
-        size = 1;
-        return;
-    }
-
-    TMonom* current = root;
-    TMonom* prev = nullptr;
-
-    while (current)
-    {
-        if (*current == m)
-        {
-            // Found matching monomial
-            double newA = current->GetA() + m.GetA();
-            if (newA == 0)
-            {
-                // Remove monomial
-                if (prev)
-                    prev->SetRight(current->GetRight());
-                else
-                    root = current->GetRight();
-
-                if (current->GetRight())
-                    current->GetRight()->SetLeft(prev);
-
-                delete current;
-                size--;
-            }
-            else
-            {
-                current->SetA(newA);
-            }
-            return;
-        }
-        else if (*current < m)
-        {
-            // Insert before current
-            TMonom* newNode = new TMonom(m);
-            newNode->SetLeft(prev);
-            newNode->SetRight(current);
-
-            if (prev)
-                prev->SetRight(newNode);
-            else
-                root = newNode;
-
-            current->SetLeft(newNode);
-            size++;
-            return;
-        }
-
-        prev = current;
-        current = current->GetRight();
-    }
-
-    // Append at the end
-    TMonom* newNode = new TMonom(m);
-    newNode->SetLeft(prev);
-    prev->SetRight(newNode);
-    size++;
+  TMonom* newNode = new TMonom(m);
+  newNode->SetLeft(prev);
+  prev->SetRight(newNode);
+  size++;
 }
 
 TPolynom& TPolynom::operator+=(const TPolynom& p)
 {
-    *this = *this + p;
-    return *this;
+  *this = *this + p;
+  return *this;
 }
 
 TPolynom& TPolynom::operator-=(const TPolynom& p)
 {
-    *this = *this - p;
-    return *this;
+  *this = *this - p;
+  return *this;
 }
 
 TPolynom& TPolynom::operator*=(const TPolynom& p)
 {
-    *this = *this * p;
-    return *this;
+  *this = *this * p;
+  return *this;
 }
 
 TPolynom& TPolynom::operator+=(const TMonom& m)
 {
-    InsertMonom(m);
-    return *this;
+  InsertMonom(m);
+  return *this;
 }
 
 TPolynom& TPolynom::operator-=(const TMonom& m)
 {
-    TMonom neg = m;
-    neg.SetA(-neg.GetA());
-    InsertMonom(neg);
-    return *this;
+  TMonom neg = m;
+  neg.SetA(-neg.GetA());
+  InsertMonom(neg);
+  return *this;
 }
 
 TPolynom& TPolynom::operator*=(const TMonom& m)
 {
-    if (IsEmpty())
-    {
-        *this += m;
-        return *this;
-    }
-
-    TPolynom result(dim);
-    for (auto& monom : *this)
-    {
-        result += (monom * m);
-    }
-
-    *this = std::move(result);
+  if (IsEmpty())
+  {
+    *this += m;
     return *this;
+  }
+  TPolynom result(dim);
+  for (auto& monom : *this)
+  {
+    result += (monom * m);
+  }
+  *this = std::move(result);
+  return *this;
+}
+
+TPolynom TPolynom::Derivative(int respect)
+{
+  if (respect >= dim || respect < 0) throw - 1;
+  TPolynom der;
+  TPolynomIterator it1 = begin();
+  for (TPolynomIterator it1 = begin(); it1 != end(); it1++)
+  {
+    TMonom m = *it1;
+    m = m.Derivative(respect);
+    if (m.a != 0)
+      der.InsertMonom(m);
+     
+  }
+  return der;
+}
+
+TPolynom TPolynom::Integral(int respect)
+{
+  if (respect >= dim || respect < 0) throw - 1;
+  TPolynom integr;
+  TPolynomIterator it1 = begin();
+  for (TPolynomIterator it1 = begin(); it1 != end(); it1++)
+  {
+    TMonom m = *it1;
+    m = m.Integral(respect);
+    integr.InsertMonom(m);
+  }
+  TMonom addm(dim);
+  integr.InsertMonom(addm);
+  return integr;
 }
 
 bool TPolynom::operator>(const TPolynom& p) const
 {
-    if (dim != p.dim) throw std::invalid_argument("Dimensions don't match");
-    if (size != p.size) return size > p.size;
-
-    auto it1 = begin();
-    auto it2 = p.begin();
-
-    while (it1 != end() && it2 != p.end())
-    {
-        if (*it1 > *it2) return true;
-        if (*it1 < *it2) return false;
-        ++it1;
-        ++it2;
-    }
-
-    return false;
+  if (dim != p.dim) throw -1;
+  if (size != p.size) return size > p.size;
+  TPolynomIterator it1 = begin();
+  TPolynomIterator it2 = p.begin();
+  while (it1 != end() && it2 != p.end())
+  {
+    if (*it1 > *it2) return true;
+    if (*it1 < *it2) return false;
+    it1++;
+    it2++;
+  }
+  return false;
 }
 
 bool TPolynom::operator<(const TPolynom& p) const
 {
-    return p > *this;
+  return p > *this;
 }
 
 bool TPolynom::operator==(const TPolynom& p) const
 {
-    if (dim != p.dim) return false;
-    if (size != p.size) return false;
-
-    auto it1 = begin();
-    auto it2 = p.begin();
-
-    while (it1 != end() && it2 != p.end())
-    {
-        if (*it1 != *it2) return false;
-        ++it1;
-        ++it2;
-    }
-
-    return true;
+  if (dim != p.dim) return false;
+  if (size != p.size) return false;
+  TPolynomIterator it1 = begin();
+  TPolynomIterator it2 = p.begin();
+  while (it1 != end() && it2 != p.end())
+  {
+    if (*it1 != *it2) return false;
+    it1++;
+    it2++;
+  }
+  return true;
 }
 
 bool TPolynom::operator!=(const TPolynom& p) const
 {
-    return !(*this == p);
+  return !(*this == p);
 }
 
 TPolynomIterator TPolynom::begin()
 {
-    return TPolynomIterator(*this, root);
+  return TPolynomIterator(*this, root);
 }
 
 TPolynomIterator TPolynom::end()
 {
-    return TPolynomIterator(*this, nullptr);
+  return TPolynomIterator(*this, nullptr);
 }
 
 const TPolynomIterator TPolynom::begin() const
 {
-    return TPolynomIterator(*this, root);
+  return TPolynomIterator(*this, root);
 }
 
 const TPolynomIterator TPolynom::end() const
 {
-    return TPolynomIterator(*this, nullptr);
+  return TPolynomIterator(*this, nullptr);
 }
 
 TMonom* TPolynom::operator[](int i)
 {
-    if (i < 0 || i >= static_cast<int>(size)) return nullptr;
+  if (i < 0 || i >= static_cast<int>(size)) 
+    return nullptr;
+  TMonom* current = root;
+  for (int index = 0; index < i && current; ++index)
+  {
+    current = current->GetRight();
+  }
+  return current;
+}
 
-    TMonom* current = root;
-    for (int index = 0; index < i && current; ++index)
-    {
-        current = current->GetRight();
-    }
+std::istream& operator>>(std::istream& istr, TPolynom& p)
+{
+  int num;
+  std::cout << "Number of monoms in the polynom: ";
+  istr >> num;
+  if (num <= 0) 
+    throw - 1;
+  TMonom mainM;
+  istr >> mainM;
+  p.root = new TMonom(mainM);
+  int maindim = mainM.GetDim();
+  std::cout << "WARNING: " << maindim << " is the dimension of the polynom. Other dimension of monoms will throw an exception." << std::endl;
+  for (int i = 1; i < num; i++)
+  {
+    TMonom m;
+    istr >> m;
+    p.InsertMonom(m);
+  }
+  return istr;
+}
 
-    return current;
+std::ostream& operator<<(std::ostream& ostr, const TPolynom& p)
+{
+  int num = 0;
+  for (TPolynomIterator it1 = p.begin(); it1 != p.end(); it1++)
+  {
+    num++;
+  }
+  num--;
+  for (TPolynomIterator it1 = p.begin(); it1 != p.end(); it1++)
+  {
+    ostr << *it1;
+    if (num > 0)
+      ostr << " + ";
+    num--;
+  }
+  return ostr;
 }

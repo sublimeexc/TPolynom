@@ -1,5 +1,5 @@
 #include "TMonom.h"
-#include <stdexcept>
+#include <iostream>
 
 TMonom::TMonom()
 {
@@ -11,7 +11,7 @@ TMonom::TMonom()
 
 TMonom::TMonom(int dim_) : TMonom()
 {
-    if (dim_ <= 0) throw std::invalid_argument("Dimension must be positive");
+    if (dim_ <= 0) throw -1;
     dim = dim_;
     t.resize(dim, 0.0);
 }
@@ -33,7 +33,7 @@ TMonom::TMonom(const TMonom& m) : TMonom(m.dim)
 
 TMonom TMonom::operator+(const TMonom& m)
 {
-    if (*this != m) throw std::invalid_argument("Monomials have different degrees");
+    if (*this != m) throw -1;
     TMonom add(*this);
     add.a += m.a;
     return add;
@@ -41,7 +41,7 @@ TMonom TMonom::operator+(const TMonom& m)
 
 TMonom TMonom::operator-(const TMonom& m)
 {
-    if (*this != m) throw std::invalid_argument("Monomials have different degrees");
+    if (*this != m) throw -1;
     TMonom sub(*this);
     sub.a -= m.a;
     return sub;
@@ -49,7 +49,7 @@ TMonom TMonom::operator-(const TMonom& m)
 
 TMonom TMonom::operator*(const TMonom& m)
 {
-    if (dim != m.dim) throw std::invalid_argument("Dimensions don't match");
+    if (dim != m.dim) throw -1;
     TMonom mul(*this);
     mul.a *= m.a;
     for (int i = 0; i < dim; i++)
@@ -57,6 +57,26 @@ TMonom TMonom::operator*(const TMonom& m)
         mul.t[i] += m.t[i];
     }
     return mul;
+}
+
+TMonom TMonom::Derivative(int respect)
+{
+    if (respect >= dim || respect < 0) throw - 1;
+    TMonom der(*this);
+    der.a *= der.t[respect];
+    der.t[respect] -= 1;
+    if (der.a == 0) 
+        der.t[respect] = 0;
+    return der;
+}
+
+TMonom TMonom::Integral(int respect)
+{
+    if (respect >= dim || respect < 0) throw - 1;
+    TMonom integr(*this);
+    integr.t[respect] += 1;
+    integr.a /= integr.t[respect];
+    return integr;
 }
 
 TMonom& TMonom::operator=(const TMonom& m)
@@ -72,7 +92,7 @@ TMonom& TMonom::operator=(const TMonom& m)
 
 bool TMonom::operator>(const TMonom& m) const
 {
-    if (dim != m.dim) throw std::invalid_argument("Dimensions don't match");
+    if (dim != m.dim) throw -1;
     for (int i = 0; i < dim; i++)
     {
         if (t[i] > m.t[i]) return true;
@@ -83,7 +103,7 @@ bool TMonom::operator>(const TMonom& m) const
 
 bool TMonom::operator<(const TMonom& m) const
 {
-    if (dim != m.dim) throw std::invalid_argument("Dimensions don't match");
+    if (dim != m.dim) throw -1;
     for (int i = 0; i < dim; i++)
     {
         if (t[i] < m.t[i]) return true;
@@ -151,4 +171,38 @@ void TMonom::SetLeft(TMonom* _m)
 void TMonom::SetRight(TMonom* _m)
 {
     right = _m;
+}
+
+std::istream& operator>>(std::istream& istr, TMonom& p)
+{
+    int dim_;
+    std::cout << "Dimension: ";
+    istr >> dim_;
+    p.dim = dim_;
+    double A;
+    std::cout << "Coefficient: ";
+    istr >> A;
+    p.SetA(A);
+    std::vector<double> T;
+    std::cout << "Power of variables: ";
+    for (int i = 0; i < dim_; i++)
+    {
+        double j;
+        istr >> j;
+        T.push_back(j);
+    }
+    p.SetT(T);
+    return istr;
+}
+
+std::ostream& operator<<(std::ostream& ostr, const TMonom& m)
+{
+    ostr << m.GetA() << "*[";
+    for (size_t i = 0; i < m.GetT().size(); i++) {
+        ostr << m.GetT()[i];
+        if (i < m.GetT().size() - 1) 
+            ostr << ", ";
+    }
+    ostr << "]";
+    return ostr;
 }

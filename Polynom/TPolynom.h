@@ -1,6 +1,5 @@
 #pragma once
 #include "TMonom.h"
-#include <iterator>
 
 class TPolynomIterator;
 
@@ -28,6 +27,8 @@ public:
     TPolynom& operator+=(const TMonom& m);
     TPolynom& operator-=(const TMonom& m);
     TPolynom& operator*=(const TMonom& m);
+    TPolynom Derivative(int respect);
+    TPolynom Integral(int respect);
 
     bool operator>(const TPolynom& p) const;
     bool operator<(const TPolynom& p) const;
@@ -44,10 +45,13 @@ public:
     int GetDim() const { return dim; }
     bool IsEmpty() const { return size == 0; }
 
+    friend std::istream& operator>>(std::istream& istr, TPolynom& p);
+    friend std::ostream& operator<<(std::ostream& ostr, const TPolynom& p);
 private:
-    void Clear();
     void InsertMonom(const TMonom& m);
 };
+
+
 
 class TPolynomIterator
 {
